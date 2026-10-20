@@ -137,10 +137,18 @@ DATABASE_URL = os.getenv("DATABASE_URL")
 if DATABASE_URL:
     import dj_database_url
 
-    db_config = dj_database_url.parse(DATABASE_URL, conn_max_age=0, ssl_require=None)
+    # External serverless Postgres (e.g. Neon): short connection lifetime and
+    # health checks so a sleeping database reconnects cleanly. SSL is required
+    # by default (Neon) and can be relaxed only explicitly via DB_SSL_REQUIRE.
+    conn_max_age = _env_int("DB_CONN_MAX_AGE", 60)
+    ssl_required = _env_bool("DB_SSL_REQUIRE", True)
+    db_config = dj_database_url.parse(
+        DATABASE_URL, conn_max_age=conn_max_age, ssl_require=ssl_required
+    )
     if db_config["ENGINE"] == "django.db.backends.sqlite3" and db_config["NAME"] != ":memory:":
         # Normalize sqlite paths (handles Windows drive letters, e.g. sqlite:///C:/data/db.sqlite3)
         db_config = {**db_config, "NAME": str(Path(db_config["NAME"]).expanduser())}
+    db_config["CONN_HEALTH_CHECKS"] = True
     DATABASES = {"default": db_config}
 elif os.getenv("DB_NAME"):
     DATABASES = {
