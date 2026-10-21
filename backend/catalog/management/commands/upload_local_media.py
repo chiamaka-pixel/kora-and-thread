@@ -9,6 +9,13 @@ from django.core.files.storage import default_storage
 from django.core.management.base import BaseCommand, CommandError
 
 
+def _storage_key(path, media_root):
+    """Storage names must use forward slashes, never OS separators: R2/S3
+    reject or mangle keys containing Windows backslashes."""
+    rel = path.relative_to(media_root).as_posix()
+    return rel.replace("\\", "/")
+
+
 class Command(BaseCommand):
     help = (
         "Upload every file from the local backend/media/ folder to the default "
@@ -41,7 +48,7 @@ class Command(BaseCommand):
 
         uploaded, skipped, failed = 0, 0, 0
         for path in files:
-            rel = path.relative_to(media_root).as_posix()
+            rel = _storage_key(path, media_root)
             if default_storage.exists(rel):
                 skipped += 1
                 self.stdout.write(f"  skipped (already in storage): {rel}")

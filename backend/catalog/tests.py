@@ -5,6 +5,7 @@ import shutil
 import tempfile
 from io import StringIO
 from datetime import timedelta
+from pathlib import PurePath, PureWindowsPath
 from django.core.files.base import File
 from django.core.files.storage import Storage, default_storage
 from django.core.management import call_command
@@ -455,7 +456,9 @@ _MEDIA_TMP_ROOT = tempfile.mkdtemp()
 
 
 class FakeCloudStorage(Storage):
-    """In-memory stand-in for S3Storage; never touches real buckets or files."""
+    """In-memory stand-in for S3Storage; never touches real buckets or files.
+    Acts as a tripwire: storage keys containing backslashes are rejected the
+    way Cloudflare R2 / S3 behave (HeadObject 400)."""
 
     def __init__(self):
         self.objects = {}
@@ -464,10 +467,14 @@ class FakeCloudStorage(Storage):
         return File(io.BytesIO(self.objects[name]))
 
     def _save(self, name, content):
+        if "\\" in name:
+            raise ValueError(f"storage key must use forward slashes: {name!r}")
         self.objects[name] = content.read()
         return name
 
     def exists(self, name):
+        if "\\" in name:
+            raise ValueError(f"storage key must use forward slashes: {name!r}")
         return name in self.objects
 
     def url(self, name):
@@ -560,3 +567,28 @@ class LocalMediaTestCase(TestCase):
     def test_upload_local_media_refuses_without_cloud_config(self):
         with self.assertRaises(CommandError):
             call_command("upload_local_media", stdout=StringIO())
+
+
+class WindowsPathstorageKeyTestCase(TestCase):
+    """upload_local_media must hand storage keys with forward slashes even on
+    Windows paths (backslashes make R2/S3 return HeadObject 400)."""
+
+    def test_storage_key_from_windows_style_path_uses_forward_slashes(self):
+        from catalog.management.commands.upload_local_media import _storage_key
+
+        media_root = PureWindowsPath("C:\\backend\\media")
+        path = PureWindowsPath("C:\\backend\\media\\products\\tote-bag.jpg")
+        self.assertEqual(_storage_key(path, media_root), "products/tote-bag.jpg")
+
+    def test_storage_key_also_normalizes_local_paths_on_posix(self):
+        from catalog.management.commands.upload_local_media import _storage_key
+
+        name = _storage_key(PurePath("/tmp/media/products/x.jpg"), PurePath("/tmp/media"))
+        self.assertEqual(name, "products/x.jpg")
+
+    def test_fake_storage_rejects_backslash_names(self):
+        storage = FakeCloudStorage()
+        with self.assertRaises(ValueError):
+            storage.exists("products\\tote-bag.jpg")
+        with self.assertRaises(ValueError):
+            storage._save("products\\tote-bag.jpg", File(io.BytesIO(b"nope")))
