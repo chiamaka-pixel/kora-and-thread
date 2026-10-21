@@ -41,6 +41,63 @@ export function getRefreshToken(): string | null {
   return refreshToken;
 }
 
+// ---- Cold-start tracking -------------------------------------------------
+// The backend can sleep; if the very first request is taking seconds to get a
+// response we notify listeners so the UI can show a gentle "waking up" banner.
+type WakeListener = (visible: boolean) => void;
+
+let wakeVisible = false;
+let wakePending = 0;
+let wakeTimer: ReturnType<typeof setTimeout> | null = null;
+const wakeListeners = new Set<WakeListener>();
+
+export function subscribeToWake(listener: WakeListener): () => void {
+  wakeListeners.add(listener);
+  return () => {
+    wakeListeners.delete(listener);
+  };
+}
+
+function setWakeVisible(visible: boolean) {
+  if (wakeVisible === visible) return;
+  wakeVisible = visible;
+  wakeListeners.forEach((listener) => listener(visible));
+}
+
+function trackRequestStart() {
+  wakePending++;
+  if (wakePending === 1 && !wakeVisible && wakeTimer === null) {
+    wakeTimer = setTimeout(() => {
+      wakeTimer = null;
+      if (wakePending > 0) {
+        setWakeVisible(true);
+      }
+    }, 5000);
+  }
+}
+
+function trackResponseEnd() {
+  wakePending = Math.max(0, wakePending - 1);
+  if (wakeVisible && wakePending === 0) {
+    setWakeVisible(false);
+  }
+  if (wakeTimer !== null && wakePending === 0) {
+    clearTimeout(wakeTimer);
+    wakeTimer = null;
+  }
+}
+
+// ---- Session redirect ----------------------------------------------------
+function redirectToLogin() {
+  if (typeof window === "undefined") return;
+  const next = window.location.pathname + window.location.search;
+  const params = new URLSearchParams({ reason: "session" });
+  if (next && next !== "/") {
+    params.set("next", next);
+  }
+  window.location.href = `/login?${params.toString()}`;
+}
+
 let isRefreshing = false;
 let failedQueue: Array<{
   resolve: (token: string) => void;
@@ -60,6 +117,7 @@ function processQueue(error: Error | null, token: string | null = null) {
 
 api.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
+    trackRequestStart();
     const token = getAccessToken();
     if (token && config.headers) {
       config.headers.Authorization = `Bearer ${token}`;
@@ -70,7 +128,10 @@ api.interceptors.request.use(
 );
 
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    trackResponseEnd();
+    return response;
+  },
   async (error: AxiosError) => {
     const originalRequest = error.config as InternalAxiosRequestConfig & {
       _retry?: boolean;
@@ -78,6 +139,7 @@ api.interceptors.response.use(
 
     if (error.response?.status === 401 && !originalRequest._retry) {
       if (isRefreshing) {
+        trackResponseEnd();
         return new Promise((resolve, reject) => {
           failedQueue.push({ resolve, reject });
         })
@@ -92,15 +154,14 @@ api.interceptors.response.use(
 
       originalRequest._retry = true;
       isRefreshing = true;
+      trackResponseEnd();
 
       const refresh = getRefreshToken();
       if (!refresh) {
         setTokens(null, null);
         isRefreshing = false;
-        processQueue(new Error("No refresh token"), null);
-        if (typeof window !== "undefined") {
-          window.location.href = "/login";
-        }
+        processQueue(new Error("Session expired"), null);
+        redirectToLogin();
         return Promise.reject(error);
       }
 
@@ -116,15 +177,14 @@ api.interceptors.response.use(
       } catch (refreshError) {
         processQueue(refreshError as Error, null);
         setTokens(null, null);
-        if (typeof window !== "undefined") {
-          window.location.href = "/login";
-        }
+        redirectToLogin();
         return Promise.reject(refreshError);
       } finally {
         isRefreshing = false;
       }
     }
 
+    trackResponseEnd();
     return Promise.reject(error);
   }
 );

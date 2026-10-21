@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode, useCallback } from "react";
 import { cartApi } from "@api/cart";
 import { useAuth } from "@context/AuthContext";
+import { backendErrorMessage } from "../lib/httpError";
 import type { Cart, CartItem } from "@app-types/api";
 
 interface CartContextType {
@@ -58,7 +59,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       const response = await cartApi.getCart();
       setCart(response.data);
     } catch (err: unknown) {
-      const errorMessage = err instanceof Error ? err.message : "Failed to fetch cart";
+      const errorMessage = backendErrorMessage(err, "Failed to fetch your cart. Please try again.");
       setError(errorMessage);
       setCart(null);
     } finally {
@@ -78,7 +79,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         const response = await cartApi.addItem({ variant: variantId, quantity });
         setCart(response.data);
       } catch (err: unknown) {
-        const errorMessage = err instanceof Error ? err.message : "Failed to add item to cart";
+        const errorMessage = backendErrorMessage(err, "Failed to add item to cart. Please try again.");
         setError(errorMessage);
         throw err;
       } finally {
@@ -105,7 +106,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         setCart(response.data);
         return { success: true };
       } catch (err: unknown) {
-        const errorMessage = err instanceof Error ? err.message : "Failed to update cart";
+        const errorMessage = backendErrorMessage(err, "Failed to update your cart. Please try again.");
         setError(errorMessage);
         return { success: false, error: errorMessage };
       } finally {
@@ -131,7 +132,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         setCart(response.data);
         return { success: true };
       } catch (err: unknown) {
-        const errorMessage = err instanceof Error ? err.message : "Failed to remove item";
+        const errorMessage = backendErrorMessage(err, "Failed to remove the item. Please try again.");
         setError(errorMessage);
         return { success: false, error: errorMessage };
       } finally {

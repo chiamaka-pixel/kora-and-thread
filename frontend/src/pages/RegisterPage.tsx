@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { Button } from "../components/ui/Button";
 import { Input } from "../components/ui/Input";
@@ -8,9 +8,15 @@ import { siteImages } from "../lib/siteImages";
 import { backendErrorMessage } from "../lib/httpError";
 import { usePageTitle } from "../hooks/usePageTitle";
 
+interface RegisterLocationState {
+  next?: string;
+  message?: string;
+}
+
 export function RegisterPage() {
   usePageTitle("Create Account");
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
   const { register } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
@@ -23,7 +29,10 @@ export function RegisterPage() {
     confirm_password: "",
   });
 
-  const redirectTo = searchParams.get("redirect") || "/account";
+  const state = (location.state ?? null) as RegisterLocationState | null;
+  const redirectTo =
+    state?.next || searchParams.get("next") || searchParams.get("redirect") || "/account";
+  const notice = state?.message ?? null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -86,7 +95,13 @@ export function RegisterPage() {
           </div>
 
           <h1 className="font-serif font-medium text-3xl text-text mb-2">Create Account</h1>
-          <p className="text-muted mb-8">Join us and start shopping.</p>
+          <p className="text-muted mb-6">Join us and start shopping.</p>
+
+          {notice && (
+            <div className="mb-6 p-4 bg-accent-light border border-accent/30 text-text text-sm rounded-lg" role="status">
+              {notice}
+            </div>
+          )}
 
           {error && (
             <ErrorState
@@ -151,7 +166,11 @@ export function RegisterPage() {
 
           <p className="text-center text-muted mt-6">
             Already have an account?{" "}
-            <Link to="/login" className="text-accent hover:text-accent-hover font-medium">
+            <Link
+              to={`/login${redirectTo !== "/account" ? `?next=${encodeURIComponent(redirectTo)}` : ""}`}
+              state={notice ? { next: redirectTo, message: notice } : undefined}
+              className="text-accent hover:text-accent-hover font-medium"
+            >
               Sign in
             </Link>
           </p>

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { Button } from "../components/ui/Button";
 import { Input } from "../components/ui/Input";
@@ -8,16 +8,33 @@ import { siteImages } from "../lib/siteImages";
 import { backendErrorMessage } from "../lib/httpError";
 import { usePageTitle } from "../hooks/usePageTitle";
 
+interface LoginLocationState {
+  next?: string;
+  message?: string;
+}
+
+const REASON_MESSAGES: Record<string, string> = {
+  session: "Your session has expired. Please sign in again to continue.",
+  checkout: "Please log in or create an account to place your order.",
+  protected: "Please log in to view this page.",
+};
+
 export function LoginPage() {
   usePageTitle("Sign In");
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
   const { login } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [formData, setFormData] = useState({ email: "", password: "" });
 
-  const redirectTo = searchParams.get("redirect") || "/account";
+  const state = (location.state ?? null) as LoginLocationState | null;
+  const reason = searchParams.get("reason");
+  const redirectTo =
+    state?.next || searchParams.get("next") || searchParams.get("redirect") || "/account";
+  const notice = state?.message ?? (reason && REASON_MESSAGES[reason]) ?? null;
+  const canGoBackAfterAuth = redirectTo !== "/account";
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -64,7 +81,13 @@ export function LoginPage() {
           </div>
 
           <h1 className="font-serif font-medium text-3xl text-text mb-2">Welcome Back</h1>
-          <p className="text-muted mb-8">Sign in to your account to continue shopping.</p>
+          <p className="text-muted mb-6">Sign in to your account to continue shopping.</p>
+
+          {notice && (
+            <div className="mb-6 p-4 bg-accent-light border border-accent/30 text-text text-sm rounded-lg" role="status">
+              {notice}
+            </div>
+          )}
 
           {error && (
             <ErrorState
@@ -113,7 +136,11 @@ export function LoginPage() {
 
           <p className="text-center text-muted mt-6">
             Don't have an account?{" "}
-            <Link to="/register" className="text-accent hover:text-accent-hover font-medium">
+            <Link
+              to="/register"
+              state={canGoBackAfterAuth || notice ? { next: redirectTo, message: notice ?? undefined } : undefined}
+              className="text-accent hover:text-accent-hover font-medium"
+            >
               Create one
             </Link>
           </p>

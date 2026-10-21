@@ -1,25 +1,34 @@
 import { useState, useEffect } from "react";
-import { useParams, useNavigate, Link } from "react-router-dom";
+import { useParams, useNavigate, useLocation, Link } from "react-router-dom";
 import { catalogApi } from "../api/catalog";
 import { engagementApi } from "../api/engagement";
-import { cartApi } from "../api/cart";
 import { formatPrice } from "../lib/format";
 import { Button } from "../components/ui/Button";
 import { Badge } from "../components/ui/Badge";
 import { Skeleton, ProductDetailSkeleton } from "../components/ui/Skeleton";
 import { EmptyState } from "../components/ui/EmptyState";
 import { ErrorState } from "../components/ui/ErrorState";
+import { backendErrorMessage } from "../lib/httpError";
 import { ProductCard } from "../components/product/ProductCard";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../context/AuthContext";
+import { useCart } from "../context/CartContext";
 import { cn } from "../lib/utils";
 import { usePageTitle } from "../hooks/usePageTitle";
+
+interface PendingAuthState {
+  next?: string;
+  message?: string;
+  pendingVariant?: { size: string; color: string; quantity: number };
+}
 
 export function ProductPage() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
   const queryClient = useQueryClient();
   const { isAuthenticated } = useAuth();
+  const { addItem: addItemToCartServer } = useCart();
 
   const [selectedImages, setSelectedImages] = useState<{ main: number; hover: number }>({ main: 0, hover: 1 });
   const [selectedSize, setSelectedSize] = useState<string>("");
@@ -54,23 +63,48 @@ export function ProductPage() {
 
   usePageTitle(product?.name);
 
-  const addToCartMutation = useMutation({
-    mutationFn: ({ variantId, qty }: { variantId: number; qty: number }) => cartApi.addItem({ variant: variantId, quantity: qty }),
-    onSuccess: () => {
-      setAddedToCart(true);
-      setTimeout(() => setAddedToCart(false), 3000);
-      queryClient.invalidateQueries({ queryKey: ["cart"] });
-    },
-    onError: (err: unknown) => {
-      const message = err instanceof Error ? err.message : "Failed to add to cart";
-      alert(message);
-    },
-  });
+  // Restore the chosen variant when the guest comes back from the login page.
+  const pendingAuthState = (location.state ?? null) as PendingAuthState | null;
+  const pendingVariant = pendingAuthState?.pendingVariant;
+  useEffect(() => {
+    if (!pendingVariant || !product) return;
+    if (pendingVariant.color) {
+      const colorVariant = variants.find(
+        (v) => v.color === pendingVariant.color && v.size === pendingVariant.size
+      );
+      if (colorVariant) {
+        setSelectedColor(pendingVariant.color);
+        setSelectedSize(pendingVariant.size);
+      }
+    }
+    if (pendingVariant.quantity > 1) {
+      setQuantity(pendingVariant.quantity);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingVariant, product?.id]);
+
+  const [addingToCart, setAddingToCart] = useState(false);
+
+  const navigateToLogin = (message: string, withVariant: boolean) => {
+    const state: PendingAuthState = {
+      next: slug ? `/shop/${slug}` : "/shop",
+      message,
+    };
+    if (withVariant) {
+      state.pendingVariant = {
+        size: selectedSize,
+        color: selectedColor,
+        quantity,
+      };
+    }
+    navigate("/login", { state });
+  };
 
   const wishlistMutation = useMutation({
     mutationFn: (productId: number) => engagementApi.addToWishlist(productId),
     onSuccess: () => setWishlisted(true),
-    onError: () => alert("Failed to add to wishlist"),
+    onError: (err: unknown) =>
+      alert(backendErrorMessage(err, "Failed to add to wishlist. Please try again.")),
   });
 
   const reviewMutation = useMutation({
@@ -82,7 +116,10 @@ export function ProductPage() {
       setReviewError(null);
     },
     onError: (err: unknown) => {
-      const message = err instanceof Error ? err.message : "Failed to submit review";
+      const message = backendErrorMessage(
+        err,
+        "We couldn't submit your review. Please try again."
+      );
       setReviewError(message);
     },
   });
@@ -120,15 +157,33 @@ export function ProductPage() {
     }
   }, [availableSizes, selectedColor, sizesForColor]);
 
-  const handleAddToCart = () => {
+  const handleAddToCart = async () => {
     if (!selectedVariant) return;
     if (!inStock) return;
-    addToCartMutation.mutate({ variantId: selectedVariant.id, qty: quantity });
+    if (!isAuthenticated || !selectedVariant) {
+      navigateToLogin("Please log in or create an account to add items to your cart.", true);
+      return;
+    }
+    setAddingToCart(true);
+    try {
+      // CartContext updates the shared cart state (and the navbar badge) directly.
+      await addItemToCartServer(selectedVariant.id, quantity);
+      setAddedToCart(true);
+      setTimeout(() => setAddedToCart(false), 3000);
+      queryClient.invalidateQueries({ queryKey: ["cart"] });
+    } catch (err: unknown) {
+      alert(backendErrorMessage(err, "We couldn't add that to your cart. Please try again."));
+    } finally {
+      setAddingToCart(false);
+    }
   };
 
   const handleWishlist = () => {
     if (!product || !isAuthenticated) {
-      navigate("/login");
+      navigateToLogin(
+        "Please log in or create an account to save this to your wishlist.",
+        false
+      );
       return;
     }
     wishlistMutation.mutate(product.id);
@@ -137,7 +192,7 @@ export function ProductPage() {
   const handleReviewSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!isAuthenticated) {
-      navigate("/login");
+      navigateToLogin("Please log in or create an account to leave a review.", false);
       return;
     }
     if (!reviewForm.title.trim()) {
@@ -380,8 +435,8 @@ export function ProductPage() {
                 size="xl"
                 fullWidth
                 onClick={handleAddToCart}
-                disabled={!inStock || !selectedVariant || addToCartMutation.isPending}
-                loading={addToCartMutation.isPending}
+                disabled={!inStock || !selectedVariant || addingToCart}
+                loading={addingToCart}
                 className="pt-4"
               >
                 {addedToCart ? "Added to Cart!" : inStock ? "Add to Cart" : "Out of Stock"}

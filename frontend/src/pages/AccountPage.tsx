@@ -4,6 +4,7 @@ import { useAuth } from "../context/AuthContext";
 import { Button } from "../components/ui/Button";
 import { Input } from "../components/ui/Input";
 import { Spinner } from "../components/ui/Spinner";
+import { backendErrorMessage } from "../lib/httpError";
 import { usePageTitle } from "../hooks/usePageTitle";
 
 export function AccountPage() {
@@ -28,7 +29,7 @@ export function AccountPage() {
       await refreshUser();
       setIsEditing(false);
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : "Failed to update profile";
+      const message = backendErrorMessage(err, "Failed to update your profile. Please try again.");
       setError(message);
     } finally {
       setIsSaving(false);

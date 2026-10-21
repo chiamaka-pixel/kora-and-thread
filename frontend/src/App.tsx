@@ -1,8 +1,9 @@
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { CartProvider } from "./context/CartContext";
 import { Navbar } from "./components/layout/Navbar";
 import { Footer } from "./components/layout/Footer";
+import { ServerWakeBanner } from "./components/ui/ServerWakeBanner";
 import { HomePage } from "./pages/HomePage";
 import { ShopPage } from "./pages/ShopPage";
 import { ProductPage } from "./pages/ProductPage";
@@ -28,6 +29,7 @@ import { ErrorBoundary, RouteErrorBoundary } from "./components/ErrorBoundary";
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, isLoading } = useAuth();
+  const location = useLocation();
 
   if (isLoading) {
     return (
@@ -37,7 +39,16 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
     );
   }
 
-  return isAuthenticated ? <>{children}</> : <Navigate to="/login" replace />;
+  if (!isAuthenticated) {
+    const next = `${location.pathname}${location.search}`;
+    const params = new URLSearchParams({
+      next,
+      reason: location.pathname === "/checkout" ? "checkout" : "protected",
+    });
+    return <Navigate to={`/login?${params.toString()}`} replace />;
+  }
+
+  return <>{children}</>;
 }
 
 function PublicOnlyRoute({ children }: { children: React.ReactNode }) {
@@ -91,6 +102,7 @@ function AppLayout() {
           <AppRoutes />
         </main>
         <Footer />
+        <ServerWakeBanner />
       </div>
     </ErrorBoundary>
   );
