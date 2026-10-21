@@ -13,7 +13,7 @@ export const Hamburger = forwardRef<HTMLButtonElement, HamburgerProps>(
         ref={ref}
         type="button"
         className={cn(
-          "relative inline-flex flex-col items-center justify-center gap-5 p-2",
+          "relative inline-flex flex-col items-center justify-center gap-[6px] p-2",
           "rounded-md bg-transparent border-0",
           "hover:bg-muted-light active:bg-border",
           "transition-colors duration-200 ease-out",
@@ -28,19 +28,18 @@ export const Hamburger = forwardRef<HTMLButtonElement, HamburgerProps>(
       >
         <span
           className={cn(
-            "block w-6 h-0.5 bg-text rounded",
-            "transition-all duration-250 ease-out",
+            "block w-6 h-0.5 flex-none bg-text rounded",
+            "transition-all duration-200 ease-out",
             "origin-center",
-            isOpen && "rotate-45 translate-y-[5px]",
+            isOpen && "rotate-45 translate-y-[4px]",
             !isOpen && "rotate-0 translate-y-0"
           )}
           aria-hidden="true"
         />
         <span
           className={cn(
-            "block w-6 h-0.5 bg-text rounded",
-            "transition-all duration-250 ease-out",
-            "origin-center",
+            "block w-6 h-0.5 flex-none bg-text rounded",
+            "transition-opacity duration-200 ease-out",
             isOpen && "opacity-0",
             !isOpen && "opacity-100"
           )}
@@ -48,10 +47,10 @@ export const Hamburger = forwardRef<HTMLButtonElement, HamburgerProps>(
         />
         <span
           className={cn(
-            "block w-6 h-0.5 bg-text rounded",
-            "transition-all duration-250 ease-out",
+            "block w-6 h-0.5 flex-none bg-text rounded",
+            "transition-all duration-200 ease-out",
             "origin-center",
-            isOpen && "-rotate-45 -translate-y-[5px]",
+            isOpen && "-rotate-45 -translate-y-[4px]",
             !isOpen && "rotate-0 translate-y-0"
           )}
           aria-hidden="true"

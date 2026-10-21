@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { cn } from "../../lib/utils";
 import { SkipLink } from "./SkipLink";
@@ -19,6 +19,16 @@ export function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const hamburgerButtonRef = useRef<HTMLButtonElement>(null);
+  const menuWasOpenRef = useRef(false);
+
+  // Return focus to the menu button whenever the mobile menu closes.
+  useEffect(() => {
+    if (menuWasOpenRef.current && !mobileMenuOpen) {
+      hamburgerButtonRef.current?.focus();
+    }
+    menuWasOpenRef.current = mobileMenuOpen;
+  }, [mobileMenuOpen]);
 
   useEffect(() => {
     setMounted(true);
@@ -86,17 +96,11 @@ export function Navbar() {
           !hidden && "translate-y-0"
         )}
       >
-        <MobileMenu
-          isOpen={mobileMenuOpen}
-          onClose={() => setMobileMenuOpen(false)}
-          onToggle={() => setMobileMenuOpen(!mobileMenuOpen)}
-        />
-        <SearchOverlay isOpen={searchOpen} onClose={() => setSearchOpen(false)} />
-
         <div className="container-main">
           <div className="flex items-center justify-between h-16 lg:h-14">
             <div className="flex items-center gap-4 lg:gap-0">
               <Hamburger
+                ref={hamburgerButtonRef}
                 className="lg:hidden"
                 isOpen={mobileMenuOpen}
                 ariaControls="mobile-menu"
@@ -129,6 +133,14 @@ export function Navbar() {
           </div>
         </div>
       </header>
+      {/* Overlays must live OUTSIDE <header>: its backdrop-filter and
+          translate animation create a containing block that would confine
+          any fixed-position descendant to the 64px header box. */}
+      <MobileMenu
+        isOpen={mobileMenuOpen}
+        onClose={() => setMobileMenuOpen(false)}
+      />
+      <SearchOverlay isOpen={searchOpen} onClose={() => setSearchOpen(false)} />
       <div className="h-16 lg:h-14" aria-hidden="true" />
     </>
   );
