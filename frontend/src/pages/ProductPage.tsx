@@ -242,7 +242,7 @@ export function ProductPage() {
               <button
                 onClick={handleWishlist}
                 className={cn(
-                  "p-2 rounded-lg transition-colors flex-shrink-0",
+                  "p-2.5 sm:p-2 rounded-lg transition-colors flex-shrink-0",
                   wishlisted ? "bg-accent-light text-accent" : "bg-muted-light text-text hover:bg-border"
                 )}
                 aria-label={wishlisted ? "Remove from wishlist" : "Add to wishlist"}
@@ -339,7 +339,7 @@ export function ProductPage() {
                     type="button"
                     onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                     disabled={quantity <= 1}
-                    className="w-10 h-10 flex items-center justify-center border border-border rounded-lg hover:bg-muted-light disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                    className="w-11 h-11 sm:w-10 sm:h-10 flex items-center justify-center border border-border rounded-lg hover:bg-muted-light disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                     aria-label="Decrease quantity"
                   >
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -363,7 +363,7 @@ export function ProductPage() {
                     type="button"
                     onClick={() => setQuantity((q) => Math.min(maxStock || 99, q + 1))}
                     disabled={quantity >= (maxStock || 99)}
-                    className="w-10 h-10 flex items-center justify-center border border-border rounded-lg hover:bg-muted-light disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                    className="w-11 h-11 sm:w-10 sm:h-10 flex items-center justify-center border border-border rounded-lg hover:bg-muted-light disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                     aria-label="Increase quantity"
                   >
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -451,7 +451,7 @@ export function ProductPage() {
                           type="button"
                           onClick={() => setReviewForm((prev) => ({ ...prev, rating: i + 1 }))}
                           className={cn(
-                            "w-10 h-10 flex items-center justify-center rounded-lg border-2 transition-all",
+                            "w-11 h-11 sm:w-10 sm:h-10 flex items-center justify-center rounded-lg border-2 transition-all",
                             reviewForm.rating >= i + 1
                               ? "border-yellow-400 bg-yellow-400 text-white"
                               : "border-border text-muted hover:border-yellow-400"

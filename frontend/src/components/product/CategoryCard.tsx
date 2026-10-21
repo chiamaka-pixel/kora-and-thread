@@ -33,10 +33,10 @@ export function CategoryCard({ category }: CategoryCardProps) {
             loading="lazy"
             onError={() => setImageFailed(true)}
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent" />
-          <div className="absolute bottom-0 left-0 right-0 p-6 text-white">
+          <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent" />
+          <div className="absolute bottom-0 left-0 right-0 p-6 text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.55)]">
             <h3 className="font-serif font-medium text-2xl lg:text-3xl mb-1">{category.name}</h3>
-            <span className="text-white/80 text-sm font-medium flex items-center gap-1">
+            <span className="text-white text-base font-semibold inline-flex items-center gap-1.5 min-h-[44px]">
               Shop Now
               <svg className="w-4 h-4 transition-transform group-hover:translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />

@@ -28,8 +28,8 @@ export function HomePage() {
 
   return (
     <div className="bg-bg">
-      <section className="relative overflow-hidden" aria-labelledby="hero-heading">
-        <div className="aspect-[16/9] lg:aspect-[21/9] max-h-[70vh] lg:max-h-[80vh]">
+      <section className="relative overflow-hidden min-h-[440px] lg:min-h-0" aria-labelledby="hero-heading">
+        <div className="absolute inset-0 lg:relative lg:aspect-[21/9] lg:max-h-[80vh]">
           <img
             src={siteImages.hero.src}
             alt={siteImages.hero.alt}
@@ -39,9 +39,9 @@ export function HomePage() {
             loading="eager"
             fetchPriority="high"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-bg/80 via-bg/20 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/45 to-black/30 lg:from-bg/80 lg:via-bg/20 lg:to-transparent" />
         </div>
-        <div className="absolute inset-0 flex items-center container-main">
+        <div className="relative container-main pt-20 pb-16 sm:pt-28 sm:pb-20 lg:pt-0 lg:pb-0 lg:absolute lg:inset-0 lg:flex lg:items-center">
           <div className="max-w-2xl">
             <h1 id="hero-heading" className="font-serif font-medium text-4xl sm:text-5xl lg:text-6xl text-white mb-6 leading-tight">
               Curated Fashion for the Modern Wardrobe

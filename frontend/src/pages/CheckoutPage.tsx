@@ -294,7 +294,7 @@ export function CheckoutPage() {
                       alt={item.product_name}
                       width={60}
                       height={80}
-                      className="w-15 h-20 object-cover rounded-lg flex-shrink-0"
+                      className="w-[60px] h-20 object-cover rounded-lg flex-shrink-0"
                     />
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium text-text truncate">{item.product_name}</p>

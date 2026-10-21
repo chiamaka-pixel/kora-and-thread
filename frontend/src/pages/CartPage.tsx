@@ -127,7 +127,7 @@ export function CartPage() {
                     <button
                       onClick={() => handleQuantityChange(item, item.quantity - 1)}
                       disabled={item.quantity <= 1 || updatingId === item.id}
-                      className="w-8 h-8 flex items-center justify-center border border-border rounded-lg hover:bg-muted-light disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                      className="w-11 h-11 sm:w-8 sm:h-8 flex items-center justify-center border border-border rounded-lg hover:bg-muted-light disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                       aria-label="Decrease quantity"
                     >
                       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -138,7 +138,7 @@ export function CartPage() {
                     <button
                       onClick={() => handleQuantityChange(item, item.quantity + 1)}
                       disabled={item.quantity >= item.stock_quantity || updatingId === item.id}
-                      className="w-8 h-8 flex items-center justify-center border border-border rounded-lg hover:bg-muted-light disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                      className="w-11 h-11 sm:w-8 sm:h-8 flex items-center justify-center border border-border rounded-lg hover:bg-muted-light disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                       aria-label="Increase quantity"
                     >
                       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -153,7 +153,7 @@ export function CartPage() {
                 <button
                   onClick={() => handleRemove(item.id)}
                   disabled={deletingId === item.id}
-                  className="text-sm text-muted hover:text-red-600 transition-colors disabled:opacity-50"
+                  className="text-sm text-muted hover:text-red-600 transition-colors disabled:opacity-50 p-2 -m-2"
                 >
                   {deletingId === item.id ? "Removing..." : "Remove"}
                 </button>

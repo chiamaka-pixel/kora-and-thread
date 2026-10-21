@@ -133,7 +133,7 @@ export function ShopPage() {
   }
 
   return (
-    <div className="container-main py-12 lg:py-16">
+    <div className="container-main pt-4 pb-12 lg:pt-16 lg:pb-16">
       <div className="flex flex-col lg:flex-row gap-8">
         <aside
           className={cn(
@@ -141,19 +141,6 @@ export function ShopPage() {
             "transition-transform duration-300 ease-out"
           )}
         >
-          <div className="lg:hidden flex items-center justify-between mb-4">
-            <h2 className="font-serif font-medium text-xl text-text">Filters</h2>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setIsFilterOpen(!isFilterOpen)}
-              aria-expanded={isFilterOpen}
-              aria-controls="filter-panel"
-            >
-              {isFilterOpen ? "Close" : "Open"} Filters
-            </Button>
-          </div>
-
           <div
             id="filter-panel"
             className={cn(
@@ -277,7 +264,7 @@ export function ShopPage() {
               <select
                 value={filters.ordering || ""}
                 onChange={(e) => handleSortChange(e.target.value)}
-                className="px-4 py-2.5 text-sm border border-border rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-accent min-w-[200px]"
+                className="min-w-0 flex-1 sm:flex-none sm:min-w-[200px] px-4 py-2.5 text-sm border border-border rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-accent"
                 aria-label="Sort products"
               >
                 {SORT_OPTIONS.map((opt) => (
@@ -288,11 +275,16 @@ export function ShopPage() {
               </select>
 
               <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setIsFilterOpen(true)}
-                className="lg:hidden"
+                variant="outline"
+                size="md"
+                onClick={() => setIsFilterOpen(!isFilterOpen)}
+                aria-expanded={isFilterOpen}
+                aria-controls="filter-panel"
+                className="lg:hidden flex-shrink-0"
               >
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M3 4h18M6 12h12M10 20h4" />
+                </svg>
                 Filters
               </Button>
             </div>
@@ -327,6 +319,7 @@ export function ShopPage() {
                     onClick={() => handlePageChange(currentPage - 1)}
                     disabled={currentPage === 1}
                     aria-label="Previous page"
+                    className="min-h-[44px] sm:min-h-[40px]"
                   >
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
@@ -351,6 +344,7 @@ export function ShopPage() {
                         onClick={() => handlePageChange(pageNum)}
                         aria-label={`Page ${pageNum}`}
                         aria-current={currentPage === pageNum ? "page" : undefined}
+                        className="min-h-[44px] min-w-[44px] sm:min-h-[40px] sm:min-w-0"
                       >
                         {pageNum}
                       </Button>
@@ -362,6 +356,7 @@ export function ShopPage() {
                     onClick={() => handlePageChange(currentPage + 1)}
                     disabled={currentPage === totalPages}
                     aria-label="Next page"
+                    className="min-h-[44px] sm:min-h-[40px]"
                   >
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
