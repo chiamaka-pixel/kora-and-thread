@@ -51,13 +51,31 @@ export function RegisterPage() {
     setIsLoading(true);
 
     try {
-      await register({
+      const result = await register({
         email: formData.email,
         password: formData.password,
         first_name: formData.first_name,
         last_name: formData.last_name,
       });
-      navigate(redirectTo, { replace: true });
+      if (result.autoLoggedIn) {
+        const target = redirectTo === "/account" ? "/" : redirectTo;
+        const greetingName = formData.first_name.trim();
+        navigate(target, {
+          replace: true,
+          state: {
+            welcome: `Welcome${greetingName ? `, ${greetingName}` : ""}! Your account is ready and you're signed in.`,
+          },
+        });
+      } else {
+        navigate("/login", {
+          replace: true,
+          state: {
+            message:
+              "Your account has been created — please log in with your new email and password.",
+            next: redirectTo !== "/account" ? redirectTo : undefined,
+          },
+        });
+      }
     } catch (err: unknown) {
       setError(backendErrorMessage(err, "Registration failed. Please try again."));
     } finally {

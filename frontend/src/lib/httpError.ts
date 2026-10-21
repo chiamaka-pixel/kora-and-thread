@@ -12,7 +12,16 @@ const STATUS_MESSAGES: Record<number, string> = {
   429: "Too many attempts right now. Please wait a minute and try again.",
 };
 
+const TIMEOUT_MESSAGE =
+  "The server is taking longer than usual. Please try again in a moment.";
+
 export function backendErrorMessage(err: unknown, fallback: string): string {
+  if (err && typeof err === "object") {
+    const code = "code" in err ? (err as { code?: unknown }).code : undefined;
+    if (code === "ECONNABORTED") {
+      return TIMEOUT_MESSAGE;
+    }
+  }
   if (err && typeof err === "object" && "response" in (err as BackendErrorShape)) {
     const response = (err as BackendErrorShape).response;
     const data = response?.data;

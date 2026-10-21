@@ -4,6 +4,8 @@ const API_URL = import.meta.env.VITE_API_URL;
 
 export const api = axios.create({
   baseURL: API_URL,
+  // Generous: the free backend can take up to ~60s to wake up.
+  timeout: 90000,
   headers: {
     "Content-Type": "application/json",
   },

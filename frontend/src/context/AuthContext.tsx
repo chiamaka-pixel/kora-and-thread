@@ -9,7 +9,7 @@ interface AuthContextType {
   isLoading: boolean;
   isAuthenticated: boolean;
   login: (email: string, password: string) => Promise<void>;
-  register: (data: { email: string; password: string; first_name: string; last_name: string }) => Promise<void>;
+  register: (data: { email: string; password: string; first_name: string; last_name: string }) => Promise<{ autoLoggedIn: boolean }>;
   logout: () => void;
   updateProfile: (data: Partial<User>) => Promise<void>;
   refreshUser: () => Promise<void>;
@@ -66,10 +66,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const register = async (data: { email: string; password: string; first_name: string; last_name: string }) => {
     const response = await authApi.register(data);
-    setUser(response.data);
-    const loginResponse = await authApi.login({ email: data.email, password: data.password });
-    const { access, refresh } = loginResponse.data;
-    setTokens(access, refresh);
+    // The register endpoint returns user data with no access/refresh tokens;
+    // if a deployment ever starts returning tokens, use them directly.
+    const returnedTokens = response.data as Partial<{ access: string; refresh: string }>;
+    if (returnedTokens?.access) {
+      setTokens(returnedTokens.access, returnedTokens.refresh ?? null);
+      await refreshUser();
+      return { autoLoggedIn: true };
+    }
+
+    // Otherwise log in with the same credentials in the same in-flight flow;
+    // never persist the password beyond this call.
+    try {
+      const loginResponse = await authApi.login({ email: data.email, password: data.password });
+      const { access, refresh } = loginResponse.data;
+      setTokens(access, refresh);
+      await refreshUser();
+      return { autoLoggedIn: true };
+    } catch {
+      // Do not leave a half-authenticated state behind.
+      setTokens(null, null);
+      setUser(null);
+      return { autoLoggedIn: false };
+    }
   };
 
   const logout = () => {

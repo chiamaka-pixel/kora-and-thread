@@ -1,4 +1,5 @@
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { CartProvider } from "./context/CartContext";
 import { Navbar } from "./components/layout/Navbar";
@@ -93,6 +94,38 @@ function AppRoutes() {
   );
 }
 
+function WelcomeToast() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const welcome = (location.state as { welcome?: string } | null)?.welcome;
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    if (!welcome) return;
+    setVisible(true);
+    const hideTimer = setTimeout(() => setVisible(false), 5000);
+    const clearTimer = setTimeout(() => {
+      navigate(location.pathname, { replace: true, state: null });
+    }, 5200);
+    return () => {
+      clearTimeout(hideTimer);
+      clearTimeout(clearTimer);
+    };
+  }, [welcome, location.pathname, navigate]);
+
+  if (!welcome || !visible) return null;
+
+  return (
+    <div
+      className="fixed top-20 left-1/2 -translate-x-1/2 z-50 max-w-[92vw] px-5 py-3 bg-bg border border-border rounded-full shadow-soft text-sm text-text"
+      role="status"
+      aria-live="polite"
+    >
+      {welcome}
+    </div>
+  );
+}
+
 function AppLayout() {
   return (
     <ErrorBoundary>
@@ -102,6 +135,7 @@ function AppLayout() {
           <AppRoutes />
         </main>
         <Footer />
+        <WelcomeToast />
         <ServerWakeBanner />
       </div>
     </ErrorBoundary>

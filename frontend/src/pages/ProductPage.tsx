@@ -39,7 +39,7 @@ export function ProductPage() {
   const [reviewForm, setReviewForm] = useState({ rating: 5, title: "", comment: "" });
   const [reviewError, setReviewError] = useState<string | null>(null);
 
-  const { data: product, isLoading, error } = useQuery({
+  const { data: product, isLoading, error, refetch } = useQuery({
     queryKey: ["product", slug],
     queryFn: () => catalogApi.getProduct(slug!).then((r) => r.data),
     enabled: !!slug,
@@ -212,13 +212,20 @@ export function ProductPage() {
   }
 
   if (error || !product) {
+    const responseStatus = (error as { response?: { status?: number } } | null)?.response?.status;
+    const isTimeout = (error as { code?: unknown } | null)?.code === "ECONNABORTED";
+    const isMissing = responseStatus === 404;
     return (
       <div className="container-main py-12 lg:py-16">
         <ErrorState
-          title="Product not found"
-          message="The product you're looking for doesn't exist or has been removed."
-          onRetry={() => navigate("/shop")}
-          retryLabel="Back to Shop"
+          title={isMissing ? "Product not found" : isTimeout ? "The server took too long" : "Something went wrong"}
+          message={
+            isMissing
+              ? "The product you're looking for doesn't exist or has been removed."
+              : backendErrorMessage(error, "We had trouble loading this product.")
+          }
+          onRetry={isMissing ? () => navigate("/shop") : () => refetch()}
+          retryLabel={isMissing ? "Back to Shop" : "Try Again"}
         />
       </div>
     );
