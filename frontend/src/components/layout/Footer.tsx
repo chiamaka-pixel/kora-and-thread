@@ -55,7 +55,7 @@ export function Footer() {
       <div className="container-main">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-8 lg:gap-12 mb-12 lg:mb-16">
           <div className="lg:col-span-2 space-y-6">
-            <Logo size="lg" className="inline-block" />
+            <Logo size="lg" className="inline-block text-white" />
             <p className="text-white/70 text-base max-w-xs leading-relaxed">
               Curated fashion for the modern wardrobe. Quality craftsmanship, timeless style.
             </p>

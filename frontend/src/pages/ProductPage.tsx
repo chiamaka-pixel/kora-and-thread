@@ -331,26 +331,32 @@ export function ProductPage() {
                   Color
                 </label>
                 <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Select color">
-                  {colors.map((color) => (
-                    <button
-                      key={color}
-                      type="button"
-                      onClick={() => {
-                        setSelectedColor(color);
-                        setSelectedSize("");
-                      }}
-                      className={cn(
-                        "px-4 py-2 text-sm font-medium rounded-full border-2 transition-all duration-200",
-                        selectedColor === color
-                          ? "border-accent bg-accent-light text-accent"
-                          : "border-border text-text hover:border-accent hover:bg-accent-light"
-                      )}
-                      aria-pressed={selectedColor === color}
-                      disabled={!sizesForColor.some((v) => v.color === color && v.in_stock)}
-                    >
-                      {color}
-                    </button>
-                  ))}
+{colors.map((color) => {
+                      const isColorDisabled = !sizesForColor.some((v) => v.color === color && v.in_stock);
+                      return (
+                        <button
+                          key={color}
+                          type="button"
+                          onClick={() => {
+                            setSelectedColor(color);
+                            setSelectedSize("");
+                          }}
+                          className={cn(
+                            "px-4 py-2 text-sm font-medium rounded-full border-2 transition-all duration-200",
+                            selectedColor === color
+                              ? "border-accent bg-accent-light text-accent"
+                              : isColorDisabled
+                              ? "border-border text-text"
+                              : "border-border text-text hover:border-accent hover:bg-accent-light"
+                          )}
+                          aria-pressed={selectedColor === color}
+                          disabled={isColorDisabled}
+                          title={isColorDisabled ? "Unavailable in this color" : undefined}
+                        >
+                          {color}
+                        </button>
+                      );
+                    })}
                 </div>
               </div>
 
@@ -364,22 +370,23 @@ export function ProductPage() {
                     const variantInStock = variant?.in_stock || false;
                     const variantStock = variant?.stock_quantity || 0;
                     const isLowStock = variantInStock && variantStock <= 5 && variantStock > 0;
+                    const isDisabled = !variantInStock;
                     return (
                       <button
                         key={size}
                         type="button"
                         onClick={() => setSelectedSize(size)}
                         className={cn(
-                          "w-12 h-12 flex items-center justify-center text-sm font-medium rounded-lg border-2 transition-all duration-200",
-                          selectedSize === size
+                          "w-12 h-12 flex items-center justify-center text-sm font-medium rounded-lg border-2",
+                          isDisabled
+                            ? "transition-none border-border/50 text-muted/50 cursor-not-allowed bg-muted-light"
+                            : selectedSize === size
                             ? "border-accent bg-accent-light text-accent"
-                            : variantInStock
-                            ? "border-border text-text hover:border-accent hover:bg-accent-light"
-                            : "border-border/50 text-muted/50 cursor-not-allowed bg-muted-light"
+                            : "border-border text-text hover:border-accent hover:bg-accent-light"
                         )}
                         aria-pressed={selectedSize === size}
-                        disabled={!variantInStock}
-                        title={isLowStock ? `Only ${variantStock} left` : undefined}
+                        disabled={isDisabled}
+                        title={isLowStock ? `Only ${variantStock} left` : isDisabled ? "Out of stock" : undefined}
                       >
                         {size}
                         {isLowStock && <span className="ml-1 text-xs">({variantStock})</span>}

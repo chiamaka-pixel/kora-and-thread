@@ -39,7 +39,7 @@ export function HomePage() {
             loading="eager"
             fetchPriority="high"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/45 to-black/30 lg:from-bg/80 lg:via-bg/20 lg:to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/45 to-black/30 lg:from-black/55 lg:via-black/25 lg:to-transparent" />
         </div>
         <div className="relative container-main pt-20 pb-16 sm:pt-28 sm:pb-20 lg:pt-0 lg:pb-0 lg:absolute lg:inset-0 lg:flex lg:items-center">
           <div className="max-w-2xl">

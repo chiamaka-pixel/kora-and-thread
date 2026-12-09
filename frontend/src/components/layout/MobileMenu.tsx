@@ -74,8 +74,8 @@ export function MobileMenu({
       tabIndex={-1}
     >
       <div className="flex h-16 flex-none items-center justify-between border-b border-border px-4">
-        <Logo size="md" />
-        <Hamburger isOpen ariaControls="mobile-menu" onClick={onClose} className="flex-none" />
+        <Logo size="md" className="pr-2" />
+        <Hamburger isOpen ariaControls="mobile-menu" onClick={onClose} className="flex-none pl-2" />
       </div>
 
       <nav id="mobile-menu" aria-label="Mobile navigation" className="flex-1 overflow-y-auto px-4 py-6">

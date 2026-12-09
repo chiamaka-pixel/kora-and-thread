@@ -17,15 +17,16 @@ export const Hamburger = forwardRef<HTMLButtonElement, HamburgerProps>(
           "rounded-md bg-transparent border-0",
           "hover:bg-muted-light active:bg-border",
           "transition-colors duration-200 ease-out",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2",
+          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg",
           "min-h-[44px] min-w-[44px]",
+          "overflow-visible",
           className
         )}
         aria-expanded={isOpen}
         aria-controls={ariaControls}
-        aria-label={isOpen ? "Close menu" : "Open menu"}
-        {...props}
-      >
+aria-label={isOpen ? "Close menu" : "Open menu"}
+      {...props}
+    >
         <span
           className={cn(
             "block w-6 h-0.5 flex-none bg-text rounded",

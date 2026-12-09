@@ -101,7 +101,7 @@ export function Navbar() {
             <div className="flex items-center gap-4 lg:gap-0">
               <Hamburger
                 ref={hamburgerButtonRef}
-                className="lg:hidden"
+                className="lg:hidden pl-2"
                 isOpen={mobileMenuOpen}
                 ariaControls="mobile-menu"
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}

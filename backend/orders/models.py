@@ -10,6 +10,27 @@ class Order(models.Model):
         DELIVERED = "delivered", "Delivered"
         CANCELLED = "cancelled", "Cancelled"
 
+    # Owner-dashboard vocabulary (the DB statuses are unchanged).
+    DASHBOARD_LABELS = {
+        "pending": "Pending",
+        "confirmed": "Processing",
+        "shipped": "Out for delivery",
+        "delivered": "Delivered",
+        "cancelled": "Cancelled",
+    }
+
+    # Which statuses a staff member may move an order TO from its current
+    # status. Same-status is handled as an idempotent no-op; anything not
+    # listed (backwards or terminal) is rejected. `cancelled` is reachable
+    # from any active status; delivered and cancelled are terminal.
+    FORWARD_TRANSITIONS = {
+        Status.PENDING: {Status.CONFIRMED, Status.CANCELLED},
+        Status.CONFIRMED: {Status.SHIPPED, Status.CANCELLED},
+        Status.SHIPPED: {Status.DELIVERED, Status.CANCELLED},
+        Status.DELIVERED: set(),
+        Status.CANCELLED: set(),
+    }
+
     class PaymentStatus(models.TextChoices):
         PENDING = "pending", "Pending"
         PAID = "paid", "Paid"
@@ -54,6 +75,10 @@ class Order(models.Model):
     def __str__(self):
         return f"Order {self.id} - {self.user.email}"
 
+    @property
+    def status_label(self):
+        return self.DASHBOARD_LABELS.get(self.status, self.status)
+
 
 class OrderItem(models.Model):
     order = models.ForeignKey(
@@ -72,3 +97,36 @@ class OrderItem(models.Model):
 
     def __str__(self):
         return f"{self.quantity} x {self.variant} (Order {self.order.id})"
+
+
+class OrderStatusEvent(models.Model):
+    """Audit trail for staff-driven (and system) order status changes.
+
+    `previous_status` is blank for the initial event of an order's lifecycle.
+    Payment status is never stored here — it is owned by the payment flow.
+    """
+
+    order = models.ForeignKey(
+        Order, on_delete=models.CASCADE, related_name="status_events"
+    )
+    previous_status = models.CharField(max_length=20, blank=True)
+    new_status = models.CharField(max_length=20)
+    actor = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="order_status_events",
+    )
+    note = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at"]
+
+    def __str__(self):
+        return f"Order {self.order_id}: {self.previous_status or '-'} -> {self.new_status}"
+
+    @property
+    def new_status_label(self):
+        return Order.DASHBOARD_LABELS.get(self.new_status, self.new_status)

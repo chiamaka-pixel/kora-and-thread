@@ -5,6 +5,7 @@ import { CartProvider } from "./context/CartContext";
 import { Navbar } from "./components/layout/Navbar";
 import { Footer } from "./components/layout/Footer";
 import { ServerWakeBanner } from "./components/ui/ServerWakeBanner";
+import { ScrollToTop } from "./components/layout/ScrollToTop";
 import { HomePage } from "./pages/HomePage";
 import { ShopPage } from "./pages/ShopPage";
 import { ProductPage } from "./pages/ProductPage";
@@ -137,6 +138,7 @@ function AppLayout() {
         <Footer />
         <WelcomeToast />
         <ServerWakeBanner />
+        <ScrollToTop />
       </div>
     </ErrorBoundary>
   );
